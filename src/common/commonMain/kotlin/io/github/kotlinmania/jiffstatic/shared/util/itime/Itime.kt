@@ -286,7 +286,7 @@ internal data class IDate(
                 return Fallible.ok(IDate(year = prevY.toShort(), month = 12, day = 31))
             }
             val prevMonth = (month.toInt() - 1).toByte()
-            val prevDay = daysInMonth(year, month)
+            val prevDay = daysInMonth(year, prevMonth)
             return Fallible.ok(copy(month = prevMonth, day = prevDay))
         }
         return Fallible.ok(copy(day = (day.toInt() - 1).toByte()))
