@@ -19,7 +19,6 @@ import io.github.kotlinmania.procmacro2.TokenStream
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import io.github.kotlinmania.jiffstatic.shared.util.escape.Byte as EscapeByte
@@ -54,10 +53,8 @@ class JiffStaticMacroTest {
 
     @Test
     fun procMacroDescriptorsAndProcMacro2EntryPointsWork() {
-        val getRef: (ProcMacroTokenStream) -> ProcMacroTokenStream = ::get
-        val includeRef: (ProcMacroTokenStream) -> ProcMacroTokenStream = ::include
-        assertNotNull(getRef)
-        assertNotNull(includeRef)
+        val macros: List<(ProcMacroTokenStream) -> ProcMacroTokenStream> = listOf(::get, ::include)
+        assertEquals(2, macros.size)
         assertTrue(isAvailable())
 
         val tokens2 = checkNotNull(TokenStream.fromString("\"UTC\"").value)
@@ -91,15 +88,15 @@ class JiffStaticMacroTest {
 
         val nonLiteral = expandGet("42")
         assertFalse(nonLiteral.isSuccess)
-        assertNotNull(nonLiteral.error)
+        assertTrue(checkNotNull(nonLiteral.error).isNotEmpty())
 
         val lexErrGet = expandGet("\"unterminated")
         assertFalse(lexErrGet.isSuccess)
-        assertNotNull(lexErrGet.error)
+        assertTrue(checkNotNull(lexErrGet.error).isNotEmpty())
 
         val lexErrInclude = expandInclude("\"unterminated")
         assertFalse(lexErrInclude.isSuccess)
-        assertNotNull(lexErrInclude.error)
+        assertTrue(checkNotNull(lexErrInclude.error).isNotEmpty())
     }
 
     @Test
