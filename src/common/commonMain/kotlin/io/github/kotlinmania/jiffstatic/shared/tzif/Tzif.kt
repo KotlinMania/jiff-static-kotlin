@@ -12,7 +12,7 @@ import io.github.kotlinmania.jiffstatic.shared.TzifTransitionInfo
 import io.github.kotlinmania.jiffstatic.shared.TzifTransitionKind
 import io.github.kotlinmania.jiffstatic.shared.TzifTransitions
 import io.github.kotlinmania.jiffstatic.shared.TzifTransitionsOwned
-import io.github.kotlinmania.jiffstatic.shared.crc32.sum as crc32Sum
+import io.github.kotlinmania.jiffstatic.shared.crc32.sum
 import io.github.kotlinmania.jiffstatic.shared.posix.nextTransition
 import io.github.kotlinmania.jiffstatic.shared.posix.parsePosixTimeZone
 import io.github.kotlinmania.jiffstatic.shared.posix.toOffsetInfo
@@ -72,7 +72,7 @@ internal fun parseTzifOwned(
         is Fallible.Err -> return consistency
     }
     val tzifRawLen = rest.offset - original.offset
-    tzif.fixed.checksum = crc32Sum(bytes, 0, tzifRawLen)
+    tzif.fixed.checksum = sum(bytes, 0, tzifRawLen)
     return Fallible.ok(tzif)
 }
 
