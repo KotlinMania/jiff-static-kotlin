@@ -9,17 +9,15 @@ private const val HEX_LOWER: String = "0123456789abcdef"
 private const val HEX_UPPER: String = "0123456789ABCDEF"
 
 /**
- * Provides a convenient formatting wrapper for a single byte.
+ * Provides a convenient formatting wrapper for an unsigned byte.
  *
  * Treats the byte as ASCII when printable, and otherwise emits an escape
- * sequence matching `core::ascii::escape_default` with uppercase hex digits.
+ * sequence with uppercase hexadecimal digits.
  */
-internal class EscapeByte(
+internal class Byte(
     val value: UByte,
 ) {
-    constructor(value: kotlin.Byte) : this(value.toUByte())
-
-    override fun toString(): String {
+    fun fmt(): String {
         val b = value.toInt()
         return when (b) {
             0x20 -> " "
@@ -34,21 +32,24 @@ internal class EscapeByte(
         }
     }
 
-    fun debugString(): String = "\"$this\""
+    override fun toString(): String = fmt()
+
+    fun debugString(): String = "\"${fmt()}\""
 }
 
 /**
  * Provides a convenient formatting wrapper for a byte slice.
  *
- * Valid UTF-8 sequences are formatted as characters (with ASCII/control escapes),
- * while invalid UTF-8 bytes are emitted as lowercase `\xab` hex escapes.
+ * Valid UTF-8 sequences are formatted as characters (with ASCII and control
+ * escapes), while invalid UTF-8 bytes are emitted as lowercase hexadecimal
+ * escape sequences.
  */
-internal class EscapeBytes(
+internal class Bytes(
     private val bytes: ByteArray,
     private val offset: Int = 0,
     private val end: Int = bytes.size,
 ) {
-    override fun toString(): String {
+    fun fmt(): String {
         val out = StringBuilder((end - offset).coerceAtLeast(0))
         var pos = offset
         while (pos < end) {
@@ -74,7 +75,9 @@ internal class EscapeBytes(
         return out.toString()
     }
 
-    fun debugString(): String = "\"$this\""
+    override fun toString(): String = fmt()
+
+    fun debugString(): String = "\"${fmt()}\""
 }
 
 internal fun debugQuoteString(value: String): String {

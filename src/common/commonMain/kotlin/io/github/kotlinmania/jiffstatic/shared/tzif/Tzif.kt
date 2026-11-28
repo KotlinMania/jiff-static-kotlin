@@ -19,12 +19,12 @@ import io.github.kotlinmania.jiffstatic.shared.posix.toOffsetInfo
 import io.github.kotlinmania.jiffstatic.shared.util.arraystr.Abbreviation
 import io.github.kotlinmania.jiffstatic.shared.util.error.Fallible
 import io.github.kotlinmania.jiffstatic.shared.util.error.err
-import io.github.kotlinmania.jiffstatic.shared.util.escape.EscapeByte
-import io.github.kotlinmania.jiffstatic.shared.util.escape.EscapeBytes
 import io.github.kotlinmania.jiffstatic.shared.util.escape.debugQuoteString
 import io.github.kotlinmania.jiffstatic.shared.util.itime.IOffset
 import io.github.kotlinmania.jiffstatic.shared.util.itime.ITimestamp
 import io.github.kotlinmania.jiffstatic.shared.util.utf8.decodeUtf8Strict
+import io.github.kotlinmania.jiffstatic.shared.util.escape.Byte as EscapeByte
+import io.github.kotlinmania.jiffstatic.shared.util.escape.Bytes as EscapeBytes
 
 private const val TIMESTAMP_MIN: Long = -377705023201L
 private const val TIMESTAMP_MAX: Long = 253402207200L
@@ -476,7 +476,11 @@ private fun TzifOwned.verifyPosixTimeZoneConsistency(): Fallible<Unit> {
     }
     val tz = fixed.posixTz ?: return Fallible.ok(Unit)
     val lastTimestamp = transitions.timestamps.last()
-    val typeIndex = transitions.infos.last().typeIndex.toInt()
+    val typeIndex =
+        transitions.infos
+            .last()
+            .typeIndex
+            .toInt()
     val typ = types[typeIndex]
     val (ioff, abbrev, isDst) = tz.toOffsetInfo(ITimestamp.fromSecond(lastTimestamp))
     if (ioff.second != typ.offset) {
@@ -569,7 +573,10 @@ private fun TzifOwned.addTransition(
     prev: ITimestamp,
 ): ITimestamp? {
     val next = posixTz.nextTransition(prev) ?: return null
-    if (next.timestamp.toDatetime(IOffset.UTC).date.year >= FATTEN_UP_TO_YEAR) {
+    if (next.timestamp
+            .toDatetime(IOffset.UTC)
+            .date.year >= FATTEN_UP_TO_YEAR
+    ) {
         return null
     }
     val typeIndex = findOrCreateLocalTimeType(next.offset, next.abbrev, next.isDst) ?: return null

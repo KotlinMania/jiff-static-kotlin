@@ -1,140 +1,132 @@
 // port-lint: tests shared/util/itime.rs
 package io.github.kotlinmania.jiffstatic.shared.util.itime
 
-import io.github.kotlinmania.rustlang.core.result.Result
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
-// This module defines the internal core time data types.
-//
-// This includes physical time (i.e., a timestamp) and civil time.
-//
-// These types exist to provide a home for the core algorithms in a datetime
-// crate. For example, converting from a timestamp to a Gregorian calendar date
-// and clock time.
-//
-// These routines are specifically implemented on simple primitive integer types
-// and implicitly assume that the inputs are valid (i.e., within Jiff's minimum
-// and maximum ranges).
-//
-// These exist to provide `const` capabilities, and also to provide a small
-// reusable core of important algorithms that can be shared between `jiff` and
-// `jiff - static`.
-//
-// # Naming
-//
-// The types in this module are prefixed with letter `I` to make it clear that
-// they are internal types. Specifically, to distinguish them from Jiff's public
-// types. For example, `Date` versus `IDate`.
-
-public class ItimeInlineTests {
-    @kotlin.test.Test
-    public fun roundtripEpochdayDate() {
-        for (year in -9999..9999) {
-            for (month in 1..12) {
-                for (day in 1..daysInMonth(year, month)) {
-                    val date = IDate(year = year, month = month, day = day)
+class ItimeInlineTests {
+    @Test
+    fun roundtripEpochdayDate() {
+        for (y in -9999..9999) {
+            val year = y.toShort()
+            for (m in 1..12) {
+                val month = m.toByte()
+                val maxDay = daysInMonth(year, month).toInt()
+                for (d in 1..maxDay) {
+                    val date = IDate(year = year, month = month, day = d.toByte())
                     val epochDay = date.toEpochDay()
                     val dateRoundtrip = epochDay.toDate()
-                    check(date == dateRoundtrip)
+                    assertEquals(date, dateRoundtrip)
                 }
             }
         }
     }
 
-    @kotlin.test.Test
-    public fun roundtripSecondTime() {
-        for (second in 0..86399) {
-            val second1 = ITimeSecond(second = second)
-            val time = second1.toTime()
+    @Test
+    fun roundtripSecondTime() {
+        for (sec in 0..86_399) {
+            val second = ITimeSecond(second = sec)
+            val time = second.toTime()
             val secondRoundtrip = time.toSecond()
-            check(second1 == secondRoundtrip)
+            assertEquals(second, secondRoundtrip)
         }
     }
 
-    @kotlin.test.Test
-    public fun roundtripNanosecondTime() {
-        for (second in 0..86399) {
-            for (nanosecond in listOf(0, 250000000, 500000000, 750000000, 900000000)) {
-                val nanosecond1 = ITimeNanosecond(nanosecond = (second * 1000000000L + nanosecond))
-                val time = nanosecond1.toTime()
+    @Test
+    fun roundtripNanosecondTime() {
+        val subsecSamples = intArrayOf(0, 250_000_000, 500_000_000, 750_000_000, 900_000_000)
+        for (second in 0..86_399) {
+            for (subsec in subsecSamples) {
+                val nanosecond = ITimeNanosecond(nanosecond = second * 1_000_000_000L + subsec.toLong())
+                val time = nanosecond.toTime()
                 val nanosecondRoundtrip = time.toNanosecond()
-                check(nanosecond1 == nanosecondRoundtrip)
+                assertEquals(nanosecond, nanosecondRoundtrip)
             }
         }
     }
 
-    @kotlin.test.Test
-    public fun nthWeekday() {
+    @Test
+    fun nthWeekday() {
         val d1 = IDate(year = 2017, month = 3, day = 1)
         val wday = IWeekday.fromSundayZeroOffset(5)
         val d2 = d1.nthWeekdayOfMonth(2, wday).unwrap()
-        check(d2 == IDate(year = 2017, month = 3, day = 10))
-        val d11 = IDate(year = 2024, month = 3, day = 1)
-        val wday1 = IWeekday.fromSundayZeroOffset(4)
-        val d21 = d11.nthWeekdayOfMonth(-1, wday1).unwrap()
-        check(d21 == IDate(year = 2024, month = 3, day = 28))
-        val d12 = IDate(year = 2024, month = 3, day = 25)
-        val wday2 = IWeekday.fromSundayZeroOffset(1)
-        check(d12.nthWeekdayOfMonth(5, wday2).isErr())
-        check(d12.nthWeekdayOfMonth(-5, wday2).isErr())
+        assertEquals(IDate(year = 2017, month = 3, day = 10), d2)
+
+        val d1b = IDate(year = 2024, month = 3, day = 1)
+        val wdayB = IWeekday.fromSundayZeroOffset(4)
+        val d2b = d1b.nthWeekdayOfMonth(-1, wdayB).unwrap()
+        assertEquals(IDate(year = 2024, month = 3, day = 28), d2b)
+
+        val d1c = IDate(year = 2024, month = 3, day = 25)
+        val wdayC = IWeekday.fromSundayZeroOffset(1)
+        assertTrue(d1c.nthWeekdayOfMonth(5, wdayC).isErr)
+        assertTrue(d1c.nthWeekdayOfMonth(-5, wdayC).isErr)
     }
 
-    @kotlin.test.Test
-    public fun weekday() {
-        val wday = IWeekday.fromSundayZeroOffset(0)
-        check(wday.toMondayOneOffset() == 7.toByte())
-        val wday1 = IWeekday.fromMondayOneOffset(7)
-        check(wday1.toSundayZeroOffset() == 0.toByte())
-        val wday2 = IWeekday.fromSundayOneOffset(1)
-        check(wday2.toMondayZeroOffset() == 6.toByte())
-        val wday3 = IWeekday.fromMondayZeroOffset(6)
-        check(wday3.toSundayOneOffset() == 1.toByte())
+    @Test
+    fun weekday() {
+        val wday1 = IWeekday.fromSundayZeroOffset(0)
+        assertEquals(7.toByte(), wday1.toMondayOneOffset())
+
+        val wday2 = IWeekday.fromMondayOneOffset(7)
+        assertEquals(0.toByte(), wday2.toSundayZeroOffset())
+
+        val wday3 = IWeekday.fromSundayOneOffset(1)
+        assertEquals(6.toByte(), wday3.toMondayZeroOffset())
+
+        val wday4 = IWeekday.fromMondayZeroOffset(6)
+        assertEquals(1.toByte(), wday4.toSundayOneOffset())
     }
 
-    @kotlin.test.Test
-    public fun weekdaySince() {
+    @Test
+    fun weekdaySince() {
         val wday1 = IWeekday.fromSundayZeroOffset(0)
         val wday2 = IWeekday.fromSundayZeroOffset(6)
-        check(wday2.since(wday1) == 6.toByte())
-        check(wday1.since(wday2) == 1.toByte())
+        assertEquals(6.toByte(), wday2.since(wday1))
+        assertEquals(1.toByte(), wday1.since(wday2))
     }
 
-    @kotlin.test.Test
-    public fun leapYear() {
-        check(!isLeapYear(1900))
-        check(isLeapYear(2000))
-        check(!isLeapYear(2001))
-        check(!isLeapYear(2002))
-        check(!isLeapYear(2003))
-        check(isLeapYear(2004))
+    @Test
+    fun leapYear() {
+        assertFalse(isLeapYear(1900))
+        assertTrue(isLeapYear(2000))
+        assertFalse(isLeapYear(2001))
+        assertFalse(isLeapYear(2002))
+        assertFalse(isLeapYear(2003))
+        assertTrue(isLeapYear(2004))
     }
 
-    @kotlin.test.Test
-    public fun numberOfDaysInMonth() {
-        check(daysInMonth(2024, 1) == 31.toByte())
-        check(daysInMonth(2024, 2) == 29.toByte())
-        check(daysInMonth(2024, 3) == 31.toByte())
-        check(daysInMonth(2024, 4) == 30.toByte())
-        check(daysInMonth(2024, 5) == 31.toByte())
-        check(daysInMonth(2024, 6) == 30.toByte())
-        check(daysInMonth(2024, 7) == 31.toByte())
-        check(daysInMonth(2024, 8) == 31.toByte())
-        check(daysInMonth(2024, 9) == 30.toByte())
-        check(daysInMonth(2024, 10) == 31.toByte())
-        check(daysInMonth(2024, 11) == 30.toByte())
-        check(daysInMonth(2024, 12) == 31.toByte())
-        check(daysInMonth(2025, 1) == 31.toByte())
-        check(daysInMonth(2025, 2) == 28.toByte())
-        check(daysInMonth(2025, 3) == 31.toByte())
-        check(daysInMonth(2025, 4) == 30.toByte())
-        check(daysInMonth(2025, 5) == 31.toByte())
-        check(daysInMonth(2025, 6) == 30.toByte())
-        check(daysInMonth(2025, 7) == 31.toByte())
-        check(daysInMonth(2025, 8) == 31.toByte())
-        check(daysInMonth(2025, 9) == 30.toByte())
-        check(daysInMonth(2025, 10) == 31.toByte())
-        check(daysInMonth(2025, 11) == 30.toByte())
-        check(daysInMonth(2025, 12) == 31.toByte())
-        check(daysInMonth(1900, 2) == 28.toByte())
-        check(daysInMonth(2000, 2) == 29.toByte())
+    @Test
+    fun numberOfDaysInMonth() {
+        assertEquals(31.toByte(), daysInMonth(2024, 1))
+        assertEquals(29.toByte(), daysInMonth(2024, 2))
+        assertEquals(31.toByte(), daysInMonth(2024, 3))
+        assertEquals(30.toByte(), daysInMonth(2024, 4))
+        assertEquals(31.toByte(), daysInMonth(2024, 5))
+        assertEquals(30.toByte(), daysInMonth(2024, 6))
+        assertEquals(31.toByte(), daysInMonth(2024, 7))
+        assertEquals(31.toByte(), daysInMonth(2024, 8))
+        assertEquals(30.toByte(), daysInMonth(2024, 9))
+        assertEquals(31.toByte(), daysInMonth(2024, 10))
+        assertEquals(30.toByte(), daysInMonth(2024, 11))
+        assertEquals(31.toByte(), daysInMonth(2024, 12))
+
+        assertEquals(31.toByte(), daysInMonth(2025, 1))
+        assertEquals(28.toByte(), daysInMonth(2025, 2))
+        assertEquals(31.toByte(), daysInMonth(2025, 3))
+        assertEquals(30.toByte(), daysInMonth(2025, 4))
+        assertEquals(31.toByte(), daysInMonth(2025, 5))
+        assertEquals(30.toByte(), daysInMonth(2025, 6))
+        assertEquals(31.toByte(), daysInMonth(2025, 7))
+        assertEquals(31.toByte(), daysInMonth(2025, 8))
+        assertEquals(30.toByte(), daysInMonth(2025, 9))
+        assertEquals(31.toByte(), daysInMonth(2025, 10))
+        assertEquals(30.toByte(), daysInMonth(2025, 11))
+        assertEquals(31.toByte(), daysInMonth(2025, 12))
+
+        assertEquals(28.toByte(), daysInMonth(1900, 2))
+        assertEquals(29.toByte(), daysInMonth(2000, 2))
     }
 }

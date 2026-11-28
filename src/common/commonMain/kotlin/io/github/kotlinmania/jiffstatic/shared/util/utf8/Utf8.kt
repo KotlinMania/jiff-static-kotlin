@@ -108,9 +108,9 @@ internal fun appendCodePoint(out: StringBuilder, codePoint: Int) {
 private fun utf8Len(byte: Int): Int? =
     when {
         byte <= 0x7F -> 1
-        (byte and 0b1100_0000) == 0b1000_0000 -> null
-        byte <= 0b1101_1111 -> 2
-        byte <= 0b1110_1111 -> 3
-        byte <= 0b1111_0111 -> 4
+        (byte and 0xC0) == 0x80 -> null
+        byte <= 0xDF -> 2
+        byte <= 0xEF -> 3
+        byte <= 0xF7 -> 4
         else -> null
     }

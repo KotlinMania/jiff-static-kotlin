@@ -17,7 +17,7 @@ public class JiffStaticExpansion internal constructor(
 }
 
 /**
- * `proc_macro2` variant of [include] returning a concrete [TokenStreamParseResult].
+ * Secondary token-stream variant of [include] returning a concrete [TokenStreamParseResult].
  */
 public fun include2(input: TokenStream): TokenStreamParseResult =
     parse2(Include::parse, input.clone())
@@ -25,7 +25,7 @@ public fun include2(input: TokenStream): TokenStreamParseResult =
         .toTokenStreamParseResult()
 
 /**
- * `proc_macro2` variant of [get] returning a concrete [TokenStreamParseResult].
+ * Secondary token-stream variant of [get] returning a concrete [TokenStreamParseResult].
  */
 public fun get2(input: TokenStream): TokenStreamParseResult =
     parse2(Get::parse, input.clone())

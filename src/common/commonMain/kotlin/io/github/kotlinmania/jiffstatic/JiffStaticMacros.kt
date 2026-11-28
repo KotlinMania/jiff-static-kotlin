@@ -6,7 +6,7 @@ import io.github.kotlinmania.syn.parseMacroInput
 
 /**
  * Procedural macro entry point that reads TZif data from a file path and emits
- * Rust tokens constructing a static `jiff::tz::TimeZone`.
+ * tokens constructing a static `TimeZone`.
  *
  * Accepts either `"path/to/zoneinfo/Region/City"` or `"path/to/tzfile", "Region/City"`,
  * with an optional trailing comma.
@@ -19,8 +19,8 @@ public fun include(input: TokenStream): TokenStream =
 
 /**
  * Procedural macro entry point that looks up TZif data by IANA time zone
- * identifier in the bundled `jiff-tzdb` database and emits Rust tokens
- * constructing a static `jiff::tz::TimeZone`.
+ * identifier in the bundled TZDB database and emits tokens constructing a
+ * static `TimeZone`.
  *
  * Accepts `"Region/City"` (case-insensitive), with an optional trailing comma.
  */

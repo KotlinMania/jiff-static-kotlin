@@ -13,8 +13,6 @@ import io.github.kotlinmania.jiffstatic.shared.util.arraystr.Abbreviation
 import io.github.kotlinmania.jiffstatic.shared.util.arraystr.abbreviationNew
 import io.github.kotlinmania.jiffstatic.shared.util.error.Fallible
 import io.github.kotlinmania.jiffstatic.shared.util.error.err
-import io.github.kotlinmania.jiffstatic.shared.util.escape.EscapeByte
-import io.github.kotlinmania.jiffstatic.shared.util.escape.EscapeBytes
 import io.github.kotlinmania.jiffstatic.shared.util.escape.debugQuoteString
 import io.github.kotlinmania.jiffstatic.shared.util.itime.IAmbiguousOffset
 import io.github.kotlinmania.jiffstatic.shared.util.itime.IDate
@@ -27,6 +25,8 @@ import io.github.kotlinmania.jiffstatic.shared.util.itime.IWeekday
 import io.github.kotlinmania.jiffstatic.shared.util.itime.divEuclid
 import io.github.kotlinmania.jiffstatic.shared.util.itime.remEuclid
 import io.github.kotlinmania.jiffstatic.shared.util.utf8.decodeUtf8Strict
+import io.github.kotlinmania.jiffstatic.shared.util.escape.Byte as EscapeByte
+import io.github.kotlinmania.jiffstatic.shared.util.escape.Bytes as EscapeBytes
 
 internal data class PosixOffsetInfo(
     val offset: IOffset,
