@@ -1,132 +1,141 @@
 // port-lint: source shared/util/escape.rs
-@file:OptIn(ExperimentalUnsignedTypes::class)
-
 package io.github.kotlinmania.jiffstatic.shared.util.escape
 
+import io.github.kotlinmania.jiffstatic.shared.util.utf8.Utf8DecodeStep
+import io.github.kotlinmania.jiffstatic.shared.util.utf8.appendCodePoint
 import io.github.kotlinmania.jiffstatic.shared.util.utf8.decode
-import io.github.kotlinmania.rustlang.core.mem.PrimitiveLayouts
-import io.github.kotlinmania.rustlang.core.mem.TypeLayout
-import io.github.kotlinmania.rustlang.core.ptr.writeBytes
-import io.github.kotlinmania.rustlang.core.result.Result
 
-// Provides convenience routines for escaping raw bytes.
-//
-// This was copied from `regex - automata` with a few light edits.
+private const val HEX_LOWER: String = "0123456789abcdef"
+private const val HEX_UPPER: String = "0123456789ABCDEF"
 
 /**
- * Provides a convenient `Debug` implementation for a `UByte`.
+ * Provides a convenient formatting wrapper for a single byte.
  *
- * The `Debug` impl treats the byte as an ASCII, and emits a human
- * readable representation of it. If the byte isn't ASCII, then it's
- * emitted as a hex escape sequence.
+ * Treats the byte as ASCII when printable, and otherwise emits an escape
+ * sequence matching `core::ascii::escape_default` with uppercase hex digits.
  */
-public open class Byte(
-    public var value: UByte,
+internal class EscapeByte(
+    val value: UByte,
 ) {
-    public var field0: UByte
-        get() = value
-        set(v) {
-            value = v
-        }
+    constructor(value: kotlin.Byte) : this(value.toUByte())
 
-    public open fun clone(): Byte = Byte(value)
-
-    public open fun fmt(f: StringBuilder) {
-        if (this.value == 32u) {
-            return f.append(" ")
+    override fun toString(): String {
+        val b = value.toInt()
+        return when (b) {
+            0x20 -> " "
+            0x09 -> "\\t"
+            0x0A -> "\\n"
+            0x0D -> "\\r"
+            0x22 -> "\\\""
+            0x27 -> "\\'"
+            0x5C -> "\\\\"
+            in 0x21..0x7E -> b.toChar().toString()
+            else -> "\\x${HEX_UPPER[(b shr 4) and 0xF]}${HEX_UPPER[b and 0xF]}"
         }
-        // 10 bytes is enough for any output from ascii.escapeDefault.
-        val bytes = UByteArray(10) { 0u.toUByte() }
-        var len = 0
-        for ((i, b) in escapeDefault(this.value).mapIndexed { index, item -> Pair(index, item) }) {
-            // capitalize \xab to \xAB
-            if (i >= 2 && 97u <= b && b <= 102u) {
-                b -= 32
-            }
-            bytes[len] = b
-            len += 1
-        }
-        f.append("${String.fromUtf8(((bytes).sliceArray(0 until len))).unwrap()}")
     }
 
-    public open fun fmtDebug(f: StringBuilder) {
-        f.append("\"")
-        f.append((this).toString())
-        f.append("\"")
-    }
-
-    public companion object {
-        public fun typeLayout(): TypeLayout<Byte> =
-            object : TypeLayout<Byte> {
-                override val alignBytes: Long = 1L
-                override val sizeBytes: Long = 1L
-                override fun readNative(addr: Long): Byte =
-                    Byte(
-                        (PrimitiveLayouts.U8).readNative(addr),
-                    )
-                override fun writeNative(addr: Long, value: Byte) {
-                    (PrimitiveLayouts.U8).writeNative(addr, value.value)
-                }
-                override fun readBytes(buf: ByteArray, offset: Int): Byte =
-                    Byte(
-                        (PrimitiveLayouts.U8).readBytes(buf, offset),
-                    )
-                override fun writeBytes(buf: ByteArray, offset: Int, value: Byte) {
-                    (PrimitiveLayouts.U8).writeBytes(buf, offset, value.value)
-                }
-            }
-    }
+    fun debugString(): String = "\"$this\""
 }
 
 /**
- * Provides a convenient `Debug` implementation for `[UByte]`.
+ * Provides a convenient formatting wrapper for a byte slice.
  *
- * This generally works best when the bytes are presumed to be mostly
- * UTF-8, but will work for anything. For any bytes that aren't UTF-8,
- * they are emitted as hex escape sequences.
+ * Valid UTF-8 sequences are formatted as characters (with ASCII/control escapes),
+ * while invalid UTF-8 bytes are emitted as lowercase `\xab` hex escapes.
  */
-public open class Bytes(
-    public var value: List<UByte>,
+internal class EscapeBytes(
+    private val bytes: ByteArray,
+    private val offset: Int = 0,
+    private val end: Int = bytes.size,
 ) {
-    public var field0: List<UByte>
-        get() = value
-        set(v) {
-            value = v
-        }
-
-    public open fun clone(): Bytes = Bytes(value)
-
-    public open fun fmt(f: StringBuilder) {
-        // This is a sad re-implementation of a similar impl found in bstr.
-        var bytes = this.value
-        while (true) {
-            val matchVal = decode(bytes)
-            if (matchVal == null) break
-            val result = matchVal
-            val ch1 =
-                when (result) { is Result.Ok<*, *> -> {
-                    val ch = result.okValue()
-                    ch
-                }; is Result.Err<*, *> -> {
-                    val byte = result.errValue()
-                    f.append("\\x$byte")
-                    bytes = ((bytes).subList(1, (bytes).size))
-                    continue
-                } }
-            bytes = ((bytes).subList(ch1.lenUtf8(), (bytes).size))
-            when (ch1) {
-                '\u0000' -> { f.append("\\0") }
-                in '\u0001'..'\u007f' -> {
-                    f.append("${(ch1.toUByte()).escapeAscii()}")
+    override fun toString(): String {
+        val out = StringBuilder((end - offset).coerceAtLeast(0))
+        var pos = offset
+        while (pos < end) {
+            when (val step = decode(bytes, pos, end)) {
+                null -> break
+                is Utf8DecodeStep.InvalidByte -> {
+                    val b = step.byte.toInt()
+                    out.append("\\x")
+                    out.append(HEX_LOWER[(b shr 4) and 0xF])
+                    out.append(HEX_LOWER[b and 0xF])
+                    pos += 1
                 }
-                else -> f.append("${ch1.escapeDebug()}")
+                is Utf8DecodeStep.Scalar -> {
+                    pos += step.byteLength
+                    when (val cp = step.codePoint) {
+                        0 -> out.append("\\0")
+                        in 0x01..0x7F -> appendAsciiEscaped(out, cp)
+                        else -> appendUnicodeDebugEscaped(out, cp)
+                    }
+                }
+            }
+        }
+        return out.toString()
+    }
+
+    fun debugString(): String = "\"$this\""
+}
+
+internal fun debugQuoteString(value: String): String {
+    val bytes = value.encodeToByteArray()
+    val out = StringBuilder(bytes.size + 2)
+    out.append('"')
+    var pos = 0
+    while (pos < bytes.size) {
+        when (val step = decode(bytes, pos, bytes.size)) {
+            null -> break
+            is Utf8DecodeStep.InvalidByte -> {
+                val b = step.byte.toInt()
+                out.append("\\x")
+                out.append(HEX_LOWER[(b shr 4) and 0xF])
+                out.append(HEX_LOWER[b and 0xF])
+                pos += 1
+            }
+            is Utf8DecodeStep.Scalar -> {
+                pos += step.byteLength
+                when (val cp = step.codePoint) {
+                    0 -> out.append("\\0")
+                    0x09 -> out.append("\\t")
+                    0x0A -> out.append("\\n")
+                    0x0D -> out.append("\\r")
+                    0x22 -> out.append("\\\"")
+                    0x5C -> out.append("\\\\")
+                    0x27 -> out.append('\'')
+                    in 0x20..0x7E -> out.append(cp.toChar())
+                    else -> appendUnicodeDebugEscaped(out, cp)
+                }
             }
         }
     }
+    out.append('"')
+    return out.toString()
+}
 
-    public open fun fmtDebug(f: StringBuilder) {
-        f.append("\"")
-        f.append((this).toString())
-        f.append("\"")
+private fun appendAsciiEscaped(out: StringBuilder, b: Int) {
+    when (b) {
+        0x09 -> out.append("\\t")
+        0x0A -> out.append("\\n")
+        0x0D -> out.append("\\r")
+        0x20 -> out.append(' ')
+        0x22 -> out.append("\\\"")
+        0x27 -> out.append("\\'")
+        0x5C -> out.append("\\\\")
+        in 0x21..0x7E -> out.append(b.toChar())
+        else -> {
+            out.append("\\x")
+            out.append(HEX_LOWER[(b shr 4) and 0xF])
+            out.append(HEX_LOWER[b and 0xF])
+        }
+    }
+}
+
+private fun appendUnicodeDebugEscaped(out: StringBuilder, cp: Int) {
+    if (cp in 0x00..0x1F || cp in 0x7F..0x9F) {
+        out.append("\\u{")
+        out.append(cp.toString(16))
+        out.append('}')
+    } else {
+        appendCodePoint(out, cp)
     }
 }
