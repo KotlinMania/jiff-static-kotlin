@@ -1,10 +1,10 @@
 [versions]
 kotlin = "2.4.21"
 coroutines = "1.11.0"
-serialization = "1.11.0"
+serialization = "1.13.0"
 datetime = "0.8.0"
 collectionsImmutable = "0.5.2"
-androidKmp = "9.4.1"
+androidKmp = "9.5.2"
 detekt = "2.0.0-alpha.6"
 ktlint = "14.2.0"
 ktlintEngine = "1.8.0"
@@ -51,10 +51,12 @@ jiff-static-commonMainApi = [
   "proc-macro-kotlin",
   "proc-macro2-kotlin",
   "syn-kotlin",
-  "rust-lang-kotlin",
 ]
 jiff-static-commonMain = [
   "jiff-tzdb-kotlin",
   "quote-kotlin",
   "km-io",
+]
+rust-lang-commonMain = [
+  "rust-lang-kotlin",
 ]
